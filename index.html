@@ -543,7 +543,7 @@ footer a{color:var(--ink-2);display:inline-block;padding:.6rem 0}
   <div class="wrap">
     <span class="brand"><img src="img/sword.webp?v=9c81177f" alt="" width="72" height="458">Darksteel Forge Gaming</span>
     <p>Magic · Pokemon · One Piece · Riftbound</p>
-    <p><a href="mailto:darksteelforge@gmail.com">darksteelforge@gmail.com</a></p>
+    <p><a href="mailto:contact@darksteelforgegames.com">contact@darksteelforgegames.com</a></p>
     <p>© <span id="yr"></span> Darksteel Forge Gaming. Card images and names are property of their respective owners.</p>
   </div>
 </footer>
@@ -1367,7 +1367,7 @@ $("#notify").addEventListener("submit", async e => {
   if (!email) return;
 
   if (!NOTIFY_KEY) {
-    say.textContent = "The list is not switched on yet. Email darksteelforge@gmail.com and we will add you.";
+    say.textContent = "The list is not switched on yet. Email contact@darksteelforgegames.com and we will add you.";
     return;
   }
 
@@ -1391,10 +1391,10 @@ $("#notify").addEventListener("submit", async e => {
       input.value = "";
       say.textContent = "You are on the list. We will email you the day the doors open.";
     } else {
-      say.textContent = "That did not send. Try again, or email darksteelforge@gmail.com.";
+      say.textContent = "That did not send. Try again, or email contact@darksteelforgegames.com.";
     }
   } catch {
-    say.textContent = "That did not send. Try again, or email darksteelforge@gmail.com.";
+    say.textContent = "That did not send. Try again, or email contact@darksteelforgegames.com.";
   } finally {
     btn.disabled = false;
   }
