@@ -1348,12 +1348,13 @@ marqueeReady.then(() => fetch("cards.json").then(r => r.json())).then(async card
 
    SET THIS: get the key at web3forms.com with darksteelforge@gmail.com as the destination (it is
    emailed to that address, takes a minute). Until it is set the form says so rather than lying. */
-const NOTIFY_KEY = "2802c142-dcf4-432a-85a9-1efc4c0c1fde";
-/* A Web3Forms key is bound to whichever address signed up for it, and NOTHING here can see
-   which one that is - `success:true` means the API accepted the POST, not where the mail
-   went. The first key issued for this form was created from Matt's own inbox and every
-   signup landed there instead of the client's. Whenever this key changes, confirm the
-   destination by having someone open darksteelforge@gmail.com and say the test arrived. */
+/* 2026-12-22: the owners reported signups "still going to the old" inbox. The Web3Forms key that was here
+   (2802c142-...) is bound to darksteelforge@gmail.com and cannot be re-pointed from the page, so the form now
+   uses FormSubmit, addressed directly to contact@darksteelforgegames.com - the same relay and inbox as the
+   full site's contact form, which the owners activated on 2026-12-13. The comment block above describes the
+   earlier Web3Forms setup and is kept for history only. */
+const NOTIFY_TO = "contact@darksteelforgegames.com";
+const NOTIFY_KEY = NOTIFY_TO;   // kept so the "not switched on" guard below still reads the same
 
 $("#notify").addEventListener("submit", async e => {
   e.preventDefault();
@@ -1372,20 +1373,25 @@ $("#notify").addEventListener("submit", async e => {
   btn.disabled = true;
   say.textContent = "Adding you...";
   try {
-    const r = await fetch("https://api.web3forms.com/submit", {
-      method: "POST",
+    if (form.botcheck && form.botcheck.checked) {          // a bot ticked the hidden box: say yes, send nothing
+      input.value = "";
+      say.textContent = "You are on the list. We will email you the day the doors open.";
+      return;
+    }
+    const ac = new AbortController(); setTimeout(() => ac.abort(), 60000);
+    const r = await fetch("https://formsubmit.co/ajax/" + NOTIFY_TO, {
+      method: "POST", signal: ac.signal,
       headers: { "Content-Type": "application/json", Accept: "application/json" },
       body: JSON.stringify({
-        access_key: NOTIFY_KEY,
-        subject: "Darksteel Forge - someone wants to be notified",
-        from_name: "Darksteel Forge coming soon page",
-        email,                                   // reply-to lands on the customer
+        _subject: "Darksteel Forge - someone wants to be notified",
+        _template: "table", _captcha: "false",
+        _replyto: email,                         // reply-to lands on the customer
+        email,
         message: `${email} says: I want to be notified when you open your doors.`,
-        botcheck: form.botcheck ? form.botcheck.checked : false,
       }),
     });
     const out = await r.json().catch(() => ({}));
-    if (r.ok && out.success) {
+    if (r.ok && String(out.success) === "true") {
       input.value = "";
       say.textContent = "You are on the list. We will email you the day the doors open.";
     } else {
