@@ -1378,20 +1378,27 @@ $("#notify").addEventListener("submit", async e => {
       say.textContent = "You are on the list. We will email you the day the doors open.";
       return;
     }
-    const ac = new AbortController(); setTimeout(() => ac.abort(), 60000);
-    const r = await fetch("https://formsubmit.co/ajax/" + NOTIFY_TO, {
-      method: "POST", signal: ac.signal,
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify({
-        _subject: "Darksteel Forge - someone wants to be notified",
-        _template: "table", _captcha: "false",
-        _replyto: email,                         // reply-to lands on the customer
-        email,
-        message: `${email} says: I want to be notified when you open your doors.`,
-      }),
-    });
-    const out = await r.json().catch(() => ({}));
-    if (r.ok && String(out.success) === "true") {
+    /* 2026-12-22: FormSubmit answered 500 / hung on the first live test. So: try it for 20s; if it does not
+       confirm, send the same signup through the old Web3Forms relay (the gmail inbox) so the lead is never
+       lost. BACKUP_KEY should be removed once FormSubmit is seen delivering, or replaced with a Web3Forms key
+       created from the contact@ inbox. */
+    const BACKUP_KEY = "2802c142-dcf4-432a-85a9-1efc4c0c1fde";
+    const message = `${email} says: I want to be notified when you open your doors.`;
+    const subject = "Darksteel Forge - someone wants to be notified";
+    const post = async (url, body, ms) => {
+      const ac = new AbortController(); const t = setTimeout(() => ac.abort(), ms);
+      try {
+        const r = await fetch(url, { method: "POST", signal: ac.signal,
+          headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(body) });
+        const out = await r.json().catch(() => ({}));
+        return r.ok && String(out.success) === "true";
+      } catch { return false; } finally { clearTimeout(t); }
+    };
+    let sent = await post("https://formsubmit.co/ajax/" + NOTIFY_TO,
+      { _subject: subject, _template: "table", _captcha: "false", _replyto: email, email, message }, 20000);
+    if (!sent) sent = await post("https://api.web3forms.com/submit",
+      { access_key: BACKUP_KEY, subject: subject + " (backup route)", from_name: "Darksteel Forge coming soon page", email, message, botcheck: false }, 30000);
+    if (sent) {
       input.value = "";
       say.textContent = "You are on the list. We will email you the day the doors open.";
     } else {
