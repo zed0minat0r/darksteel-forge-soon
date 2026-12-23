@@ -1348,13 +1348,10 @@ marqueeReady.then(() => fetch("cards.json").then(r => r.json())).then(async card
 
    SET THIS: get the key at web3forms.com with darksteelforge@gmail.com as the destination (it is
    emailed to that address, takes a minute). Until it is set the form says so rather than lying. */
-/* 2026-12-22: the owners reported signups "still going to the old" inbox. The Web3Forms key that was here
-   (2802c142-...) is bound to darksteelforge@gmail.com and cannot be re-pointed from the page, so the form now
-   uses FormSubmit, addressed directly to contact@darksteelforgegames.com - the same relay and inbox as the
-   full site's contact form, which the owners activated on 2026-12-13. The comment block above describes the
-   earlier Web3Forms setup and is kept for history only. */
-const NOTIFY_TO = "contact@darksteelforgegames.com";
-const NOTIFY_KEY = NOTIFY_TO;   // kept so the "not switched on" guard below still reads the same
+/* 2026-12-22: key from the owners' own Web3Forms account (replaces 2802c142-..., which was bound to the old
+   gmail inbox). Where signups land is set in that account, not on this page. The key is public by design.
+   The setup notes above are history. */
+const NOTIFY_KEY = "38e1061e-2a66-45e4-9c98-1a86241a5457";
 
 $("#notify").addEventListener("submit", async e => {
   e.preventDefault();
@@ -1378,11 +1375,6 @@ $("#notify").addEventListener("submit", async e => {
       say.textContent = "You are on the list. We will email you the day the doors open.";
       return;
     }
-    /* 2026-12-22: FormSubmit answered 500 / hung on the first live test. So: try it for 20s; if it does not
-       confirm, send the same signup through the old Web3Forms relay (the gmail inbox) so the lead is never
-       lost. BACKUP_KEY should be removed once FormSubmit is seen delivering, or replaced with a Web3Forms key
-       created from the contact@ inbox. */
-    const BACKUP_KEY = "2802c142-dcf4-432a-85a9-1efc4c0c1fde";
     const message = `${email} says: I want to be notified when you open your doors.`;
     const subject = "Darksteel Forge - someone wants to be notified";
     const post = async (url, body, ms) => {
@@ -1394,10 +1386,8 @@ $("#notify").addEventListener("submit", async e => {
         return r.ok && String(out.success) === "true";
       } catch { return false; } finally { clearTimeout(t); }
     };
-    let sent = await post("https://formsubmit.co/ajax/" + NOTIFY_TO,
-      { _subject: subject, _template: "table", _captcha: "false", _replyto: email, email, message }, 20000);
-    if (!sent) sent = await post("https://api.web3forms.com/submit",
-      { access_key: BACKUP_KEY, subject: subject + " (backup route)", from_name: "Darksteel Forge coming soon page", email, message, botcheck: false }, 30000);
+    const sent = await post("https://api.web3forms.com/submit",
+      { access_key: NOTIFY_KEY, subject, from_name: "Darksteel Forge website", replyto: email, email, message, botcheck: false }, 30000);
     if (sent) {
       input.value = "";
       say.textContent = "You are on the list. We will email you the day the doors open.";
