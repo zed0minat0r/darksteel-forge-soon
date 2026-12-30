@@ -307,12 +307,28 @@ form.notify button[disabled]{opacity:.6;pointer-events:none}
 
 /* ============================================================ ROADMAP
    A forge line: the ember rail fills as you scroll, each stop lights up in turn. */
-.shopnow{display:grid;grid-template-columns:repeat(2,1fr);gap:.7rem;margin-top:1.1rem}
-.shopnow figure{margin:0;position:relative;overflow:hidden;border-radius:12px;border:1px solid var(--line)}
-.shopnow figure:first-child{grid-column:1/-1}
-.shopnow img{width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;display:block}
-.shopnow figure:first-child img{aspect-ratio:3/2}
-@media(min-width:900px){.shopnow{grid-template-columns:repeat(5,1fr)}.shopnow figure:first-child{grid-column:auto}.shopnow figure:first-child img{aspect-ratio:4/5}}
+/* shop build: before/after centrepiece + mosaic */
+.forged{display:grid;grid-template-columns:repeat(2,1fr);gap:.6rem;margin-top:1.4rem}
+.ba{grid-column:1/-1;position:relative;aspect-ratio:1;overflow:hidden;border-radius:14px;touch-action:pan-y;cursor:ew-resize;user-select:none;-webkit-user-select:none;--x:50%;box-shadow:0 0 0 1px rgba(255,179,71,.38),0 0 44px -8px rgba(255,106,26,.5)}
+.ba img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;-webkit-user-drag:none}
+.ba .was{clip-path:inset(0 calc(100% - var(--x)) 0 0);filter:saturate(.7) brightness(.82)}
+.ba .seam{position:absolute;top:0;bottom:0;left:var(--x);width:3px;margin-left:-1.5px;background:linear-gradient(#ffd9a0,#ffb347 30%,#ff6a1a 70%,#ffd9a0);box-shadow:0 0 14px 3px rgba(255,122,26,.85),0 0 46px 10px rgba(255,106,26,.4);pointer-events:none}
+.ba .grip{position:absolute;top:50%;left:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#3a2413,#120b07 75%);border:2px solid #ffb347;box-shadow:0 0 22px rgba(255,122,26,.75);color:#ffd9a0}
+.ba .grip svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ba b{position:absolute;top:.8rem;padding:.45rem .75rem;border-radius:99px;background:rgba(8,7,6,.74);border:1px solid rgba(255,179,71,.4);font:700 .7rem/1 var(--ui);letter-spacing:.14em;text-transform:uppercase;color:#ffe3bd;pointer-events:none}
+.ba b.l{left:.8rem}.ba b.r{right:.8rem}
+.ba:focus-visible,.shot:focus-visible{outline:3px solid #ffb347;outline-offset:3px}
+.shot{appearance:none;padding:0;margin:0;background:#0c0a09;position:relative;display:block;aspect-ratio:1;overflow:hidden;border-radius:14px;border:1px solid rgba(255,179,71,.2);cursor:zoom-in}
+.shot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;transition:transform .7s cubic-bezier(.2,.7,.2,1)}
+.shot::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 40px rgba(0,0,0,.45);transition:box-shadow .4s;pointer-events:none}
+@media(hover:hover){.shot:hover img{transform:scale(1.06)}.shot:hover::after{box-shadow:inset 0 0 0 2px #ff8a2b,inset 0 0 40px rgba(255,106,26,.3)}}
+@media(min-width:900px){.forged{grid-template-columns:repeat(4,1fr);gap:.8rem}.ba{grid-column:1/3;grid-row:1/3}}
+.shoplb{border:0;padding:0;margin:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:rgba(5,4,4,.95);overflow:hidden}
+.shoplb::backdrop{background:#000}
+.shoplb img{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);max-width:calc(100vw - 1.5rem);max-height:calc(100dvh - 9.5rem);width:auto;height:auto;border-radius:10px;box-shadow:0 0 60px -10px rgba(255,106,26,.55)}
+.shoplb button{position:absolute;width:52px;height:52px;border-radius:50%;background:rgba(20,14,10,.9);border:1px solid rgba(255,179,71,.55);color:#ffd9a0;font:400 1.6rem/1 var(--ui);cursor:pointer}
+.shoplb .x{top:.8rem;right:.8rem}.shoplb .p{bottom:.9rem;left:calc(50% - 64px)}.shoplb .n{bottom:.9rem;left:calc(50% + 12px)}
+@media(prefers-reduced-motion:reduce){.shot img{transition:none}}
 .inside{padding-bottom:clamp(3rem,8vw,4.5rem);overflow:hidden}
 .inside .head{text-align:center;margin-bottom:1.8rem}
 .inside h2{font-family:var(--display);font-weight:900;font-size:clamp(1.85rem,7vw,3.1rem);letter-spacing:.1em;line-height:1.05;text-transform:uppercase;margin-top:.6rem}
@@ -494,12 +510,12 @@ footer a{color:var(--ink-2);display:inline-block;padding:.6rem 0}
       <h2 class="shine">Inside the build</h2>
       <p>Our new shop is coming together. The walls are painted, and here is how it looks right now.</p>
     </div>
-    <div class="shopnow">
-      <figure><img src="img/shop/front.webp" alt="The front room of the new shop, looking out to the street" loading="lazy" decoding="async" width="1155" height="2048" style="object-position:50% 36%"></figure>
-      <figure><img src="img/shop/gold.webp" alt="Gold walls and black columns in the main room" loading="lazy" decoding="async" width="1155" height="2048" style="object-position:50% 25%"></figure>
-      <figure><img src="img/shop/red.webp" alt="Deep red walls and a black door in the second room" loading="lazy" decoding="async" width="1155" height="2048" style="object-position:50% 55%"></figure>
-      <figure><img src="img/shop/gray.webp" alt="Gray walls and copper columns, with flooring stacked and ready" loading="lazy" decoding="async" width="1155" height="2048" style="object-position:50% 45%"></figure>
-      <figure><img src="img/shop/back.webp" alt="Looking through a doorway into the red back room" loading="lazy" decoding="async" width="1155" height="2048" style="object-position:50% 25%"></figure>
+    <div class="forged">
+      <div class="ba" role="slider" tabindex="0" aria-label="Before and after: the main room" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><img src="img/shop/room-now.webp" alt="The main room now, with gold walls and black columns" loading="lazy" width="1000" height="1000"><img class="was" src="img/shop/room-before.webp" alt="The same room before, with patched blue walls" loading="lazy" width="1000" height="1000"><b class="l">Before</b><b class="r">Now</b><span class="seam"><span class="grip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg></span></span></div>
+      <button type="button" class="shot" aria-label="Enlarge photo: The front of the new shop, looking out to the street"><img src="img/shop/front.webp" alt="The front of the new shop, looking out to the street" loading="lazy" decoding="async" width="1155" height="2048" style="object-position:50% 36%"></button>
+      <button type="button" class="shot" aria-label="Enlarge photo: Deep red walls and a black door"><img src="img/shop/red.webp" alt="Deep red walls and a black door" loading="lazy" decoding="async" width="1155" height="2048" style="object-position:50% 58%"></button>
+      <button type="button" class="shot" aria-label="Enlarge photo: Gray walls and copper columns"><img src="img/shop/gray.webp" alt="Gray walls and copper columns" loading="lazy" decoding="async" width="1155" height="2048" style="object-position:50% 46%"></button>
+      <button type="button" class="shot" aria-label="Enlarge photo: Looking through a doorway into the back room"><img src="img/shop/back.webp" alt="Looking through a doorway into the back room" loading="lazy" decoding="async" width="1155" height="2048" style="object-position:50% 28%"></button>
     </div>
   </div>
 </section>
@@ -1453,5 +1469,41 @@ $("#notify").addEventListener("submit", async e => {
   <button class="sclose" id="sClose" type="button" aria-label="Back to the card details">&times;</button>
   <div class="shint"><b>Drag</b> to turn the card</div>
 </div>
+<script>
+(() => {
+  // before/after: drag anywhere on it, or use the arrow keys
+  document.querySelectorAll(".ba").forEach(el => {
+    let x = 50, down = false, touched = false;
+    const [L, R] = [el.querySelector(".l"), el.querySelector(".r")];
+    const set = v => { x = Math.max(0, Math.min(100, v)); el.style.setProperty("--x", x + "%"); el.setAttribute("aria-valuenow", Math.round(x)); L.style.opacity = x < 24 ? 0 : 1; R.style.opacity = x > 80 ? 0 : 1; };
+    const at = e => { const r = el.getBoundingClientRect(); set((e.clientX - r.left) / r.width * 100); };
+    el.addEventListener("pointerdown", e => { down = touched = true; el.setPointerCapture(e.pointerId); at(e); });
+    el.addEventListener("pointermove", e => { if (down) at(e); });
+    ["pointerup", "pointercancel"].forEach(t => el.addEventListener(t, () => { down = false; }));
+    el.addEventListener("keydown", e => { const d = { ArrowLeft: -5, ArrowRight: 5 }[e.key]; if (d) { touched = true; e.preventDefault(); set(x + d); } });
+    set(50);
+    if (matchMedia("(prefers-reduced-motion:reduce)").matches) return;
+    const io = new IntersectionObserver(es => {
+      if (!es[0].isIntersecting) return;
+      io.disconnect(); const t0 = performance.now();
+      const step = t => { if (touched) return; const p = Math.min(1, Math.max(0, (t - t0) / 1900)), k = 1 - Math.pow(1 - p, 3); set(96 - 46 * k); if (p < 1) requestAnimationFrame(step); };
+      requestAnimationFrame(step);
+    }, { threshold: .55 });
+    io.observe(el);
+  });
+  // tap a photo to open it full screen
+  const shots = [...document.querySelectorAll(".shot")]; if (!shots.length) return;
+  const d = document.createElement("dialog"); d.className = "shoplb"; d.setAttribute("aria-label", "Shop photos");
+  d.innerHTML = '<img alt=""><button type="button" class="x" aria-label="Close">&times;</button><button type="button" class="p" aria-label="Previous photo">&lsaquo;</button><button type="button" class="n" aria-label="Next photo">&rsaquo;</button>';
+  document.body.append(d);
+  let i = 0; const im = d.querySelector("img");
+  const show = n => { i = (n + shots.length) % shots.length; const s = shots[i].querySelector("img"); im.src = s.src; im.alt = s.alt; };
+  shots.forEach((s, n) => s.addEventListener("click", () => { show(n); d.showModal(); }));
+  d.querySelector(".p").onclick = () => show(i - 1);
+  d.querySelector(".n").onclick = () => show(i + 1);
+  d.addEventListener("click", e => { if (e.target === d || e.target.closest(".x")) d.close(); });
+  d.addEventListener("keydown", e => { if (e.key === "ArrowLeft") show(i - 1); if (e.key === "ArrowRight") show(i + 1); });
+})();
+</script>
 </body>
 </html>
