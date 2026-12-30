@@ -307,6 +307,18 @@ form.notify button[disabled]{opacity:.6;pointer-events:none}
 
 /* ============================================================ ROADMAP
    A forge line: the ember rail fills as you scroll, each stop lights up in turn. */
+.shopnow{display:grid;grid-template-columns:repeat(2,1fr);gap:.7rem;margin-top:1.1rem}
+.shopnow figure{margin:0;position:relative;overflow:hidden;border-radius:12px;border:1px solid var(--line)}
+.shopnow figure:first-child{grid-column:1/-1}
+.shopnow img{width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;display:block}
+.shopnow figure:first-child img{aspect-ratio:3/2}
+.shopnow figure::after{content:"";position:absolute;inset:55% 0 0;background:linear-gradient(transparent,rgba(0,0,0,.72));pointer-events:none}
+.shopnow figcaption{position:absolute;z-index:1;left:.5rem;right:.5rem;bottom:.7rem;text-align:center;font:600 .7rem/1.3 var(--ui);letter-spacing:.1em;text-transform:uppercase;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.9)}
+@media(min-width:900px){.shopnow{grid-template-columns:repeat(5,1fr)}.shopnow figure:first-child{grid-column:auto}.shopnow figure:first-child img{aspect-ratio:4/5}}
+.inside{padding-bottom:clamp(3rem,8vw,4.5rem);overflow:hidden}
+.inside .head{text-align:center;margin-bottom:1.8rem}
+.inside h2{font-family:var(--display);font-weight:900;font-size:clamp(1.85rem,7vw,3.1rem);letter-spacing:.1em;line-height:1.05;text-transform:uppercase;margin-top:.6rem}
+.inside .head p:not(.eyebrow){color:var(--ink-2);margin:.8rem auto 0;max-width:46ch}
 .road{padding-bottom:clamp(3.5rem,9vw,5rem);position:relative;overflow:hidden}
 .road .head{text-align:center;margin-bottom:2.8rem}
 .road h2{font-family:var(--display);font-size:clamp(1.4rem,4vw,2.3rem);letter-spacing:.14em;text-transform:uppercase;margin-top:.6rem}
@@ -474,6 +486,23 @@ footer a{color:var(--ink-2);display:inline-block;padding:.6rem 0}
   <div class="fade">
     <div class="lane" id="lane"></div>
     <div class="lane back" id="laneBack"></div>
+  </div>
+</section>
+
+<section class="inside sheet" id="inside">
+  <div class="wrap">
+    <div class="head">
+      <p class="eyebrow">The shop</p>
+      <h2 class="shine">Inside the build</h2>
+      <p>Our new shop is coming together. The walls are painted, and here is how it looks right now.</p>
+    </div>
+    <div class="shopnow">
+      <figure><img src="img/shop/front.webp" alt="The front room of the new shop, looking out to the street" loading="lazy" decoding="async" width="1155" height="2048" style="object-position:50% 36%"><figcaption>The front windows</figcaption></figure>
+      <figure><img src="img/shop/gold.webp" alt="Gold walls and black columns in the main room" loading="lazy" decoding="async" width="1155" height="2048" style="object-position:50% 25%"><figcaption>The gold room</figcaption></figure>
+      <figure><img src="img/shop/red.webp" alt="Deep red walls and a black door in the second room" loading="lazy" decoding="async" width="1155" height="2048" style="object-position:50% 55%"><figcaption>The red room</figcaption></figure>
+      <figure><img src="img/shop/gray.webp" alt="Gray walls and copper columns, with flooring stacked and ready" loading="lazy" decoding="async" width="1155" height="2048" style="object-position:50% 45%"><figcaption>The gray room</figcaption></figure>
+      <figure><img src="img/shop/back.webp" alt="Looking through a doorway into the red back room" loading="lazy" decoding="async" width="1155" height="2048" style="object-position:50% 25%"><figcaption>The back room</figcaption></figure>
+    </div>
   </div>
 </section>
 
