@@ -958,7 +958,10 @@ marqueeReady.then(() => fetch("cards.json").then(r => r.json())).then(async card
     if (artHold) { try { artHold.cancel(); } catch (e) {} artHold = null; }
     if (on) artHold = art.animate([{ opacity: 0 }, { opacity: 0 }], { duration: 1, fill: "both" });
   };
-  const fillHole = () => { if (hole) hole.style.visibility = ""; hole = null; };
+  // near-zero opacity, not visibility:hidden: the browser keeps a painted, decoded
+  // copy, so the card comes back instantly instead of as a dark empty frame
+  const hideSlot = () => { hole.style.opacity = ".001"; };
+  const fillHole = () => { if (hole) hole.style.opacity = ""; hole = null; };
   const dropFlyer = () => { trip++; if (flyer) flyer.remove(); flyer = null; };
   // how a card looks in the lane (it is brightened there) and in the viewer
   const LOOK = { lane: { filter: "brightness(1.12) contrast(1.03) saturate(1.05)", boxShadow: "0 6px 14px rgba(0,0,0,.5)" },
@@ -971,7 +974,6 @@ marqueeReady.then(() => fetch("cards.json").then(r => r.json())).then(async card
     Object.assign(el.style, { left: box.left + "px", top: box.top + "px", width: box.width + "px", height: box.height + "px" });
     const put = t => `translate(${t.left - box.left}px,${t.top - box.top}px) scale(${t.width / box.width},${t.height / box.height})`;
     const from = { transform: put(a), ...(home ? LOOK.view : LOOK.lane) }, to = { transform: put(b), ...(home ? LOOK.lane : LOOK.view) };
-    el.putAt = t => { el.style.transform = put(t); };
     Object.assign(el.style, from);
     V.appendChild(el);
     // The lane is still drifting while the copy gets painted: ride along with the
@@ -1044,7 +1046,7 @@ marqueeReady.then(() => fetch("cards.json").then(r => r.json())).then(async card
     if (from && rest.width && !slow.matches) {
       holdArt(true);
       const src = thumb.el.currentSrc || thumb.el.src;
-      flight = { finished: fly(src, from, rest, false, 620, EASE_FLY, () => { hole = thumb.el; hole.style.visibility = "hidden"; return null; }, thumb.el)
+      flight = { finished: fly(src, from, rest, false, 620, EASE_FLY, () => { hole = thumb.el; hideSlot(); return null; }, thumb.el)
         .then(ok => ok && land()) };
     } else flight = flyFrom(from, 720, EASE_OUT);
     play(side, [{ opacity: 0, transform: "translateY(26px)" }, { opacity: 1, transform: "none" }], 560, EASE_OUT, 140);
@@ -1086,23 +1088,14 @@ marqueeReady.then(() => fetch("cards.json").then(r => r.json())).then(async card
       const MS = 480, row = back.el.closest(".lane"), cs = getComputedStyle(row);
       const drift = cs.animationName === "none" ? 0 : (row === l2 ? 1 : -1) * row.offsetWidth / 2 / parseFloat(cs.animationDuration) * MS / 1000;
       fly(art.currentSrc || art.src, start, back.r, true, MS, "cubic-bezier(.45,.05,.2,1)", () => {
-        holdArt(true); hole = back.el; hole.style.visibility = "hidden";
+        holdArt(true); hole = back.el; hideSlot();
         const r = back.el.getBoundingClientRect();
         return { left: r.left + drift, top: r.top, width: r.width, height: r.height };
-      }).then(async ok => {
+      }).then(ok => {
         if (!ok) return;
-        // Put the real card back underneath, let it paint, then lift the copy off.
-        const mine = trip, slot = hole, el = flyer;
-        fillHole();
-        const lift = el.getAnimations()[0];
-        let riding = true;
-        if (lift) { try { lift.commitStyles(); } catch (e) {} lift.cancel(); }
-        const ride = () => { if (!riding || mine !== trip) return; el.putAt(slot.getBoundingClientRect()); requestAnimationFrame(ride); };
-        ride();
-        try { await slot.decode(); } catch (e) {}
-        await twoFrames();
-        riding = false;
-        if (mine === trip) finish();
+        // The real card never stopped being painted (see hideSlot), so it can take
+        // over in this same frame: nothing to wait for, nothing to line up.
+        finish();
       });
     } else done.onfinish = finish;
   };
