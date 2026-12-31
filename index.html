@@ -952,7 +952,7 @@ marqueeReady.then(() => fetch("cards.json").then(r => r.json())).then(async card
   // how a card looks in the lane (it is brightened there) and in the viewer
   const LOOK = { lane: { filter: "brightness(1.12) contrast(1.03) saturate(1.05)", boxShadow: "0 6px 14px rgba(0,0,0,.5)" },
                  view: { filter: "brightness(1) contrast(1) saturate(1)", boxShadow: "0 20px 44px rgba(0,0,0,.7)" } };
-  const fly = async (src, a, b, home, ms, ease, onUp) => {
+  const fly = async (src, a, b, home, ms, ease, onUp, track) => {
     dropFlyer();
     const mine = trip, el = flyer = new Image();
     el.className = "vflyer"; el.alt = ""; el.decoding = "sync"; el.src = src;
@@ -962,8 +962,14 @@ marqueeReady.then(() => fetch("cards.json").then(r => r.json())).then(async card
     const from = { transform: put(a), ...(home ? LOOK.view : LOOK.lane) }, to = { transform: put(b), ...(home ? LOOK.lane : LOOK.view) };
     Object.assign(el.style, from);
     V.appendChild(el);
+    // The lane is still drifting while the copy gets painted: ride along with the
+    // card it was lifted from, or the two show side by side for a frame.
+    let riding = !!track;
+    const ride = () => { if (!riding || mine !== trip) return; a = track.getBoundingClientRect(); el.style.transform = from.transform = put(a); requestAnimationFrame(ride); };
+    ride();
     try { await el.decode(); } catch (e) {}
     await twoFrames();
+    riding = false;
     if (mine !== trip) return false;
     onUp();
     const lift = play(el, [from, to], ms, ease);
@@ -1025,7 +1031,7 @@ marqueeReady.then(() => fetch("cards.json").then(r => r.json())).then(async card
     if (from && rest.width && !slow.matches) {
       holdArt(true);
       const src = thumb.el.currentSrc || thumb.el.src;
-      flight = { finished: fly(src, from, rest, false, 620, EASE_FLY, () => { hole = thumb.el; hole.style.visibility = "hidden"; })
+      flight = { finished: fly(src, from, rest, false, 620, EASE_FLY, () => { hole = thumb.el; hole.style.visibility = "hidden"; }, thumb.el)
         .then(ok => ok && land()) };
     } else flight = flyFrom(from, 720, EASE_OUT);
     play(side, [{ opacity: 0, transform: "translateY(26px)" }, { opacity: 1, transform: "none" }], 560, EASE_OUT, 140);
