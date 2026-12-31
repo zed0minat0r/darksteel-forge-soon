@@ -172,7 +172,7 @@ form.notify button[disabled]{opacity:.6;pointer-events:none}
 .fade::before{left:0;background:linear-gradient(90deg,var(--bg) 10%,transparent)}
 .fade::after{right:0;background:linear-gradient(270deg,var(--bg) 10%,transparent)}
 .fade{min-height:clamp(250px,58vw,318px)}
-.lane{display:flex;gap:1.1rem;width:max-content;padding:.4rem 0;opacity:0;transition:opacity .5s ease;animation:slide 82s linear infinite;animation-play-state:paused}
+.lane{will-change:transform;display:flex;gap:1.1rem;width:max-content;padding:.4rem 0;opacity:0;transition:opacity .5s ease;animation:slide 82s linear infinite;animation-play-state:paused}
 .lane.ready{opacity:1;animation-play-state:running}
 .lane.back{animation:slideBack 104s linear infinite;animation-play-state:paused;margin-top:1.1rem}
 .lane.back.ready{opacity:.88;animation-play-state:running}
@@ -202,7 +202,7 @@ form.notify button[disabled]{opacity:.6;pointer-events:none}
 .viewer{position:fixed;inset:0;z-index:60;display:none;place-items:center;padding:clamp(.8rem,3vw,2rem)}
 .viewer[open]{display:grid}
 .vbg{position:absolute;inset:0;background:rgba(3,4,5,.82);-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);will-change:opacity}
-.vpanel{position:relative;width:min(940px,100%);max-height:92vh;overflow:auto;display:grid;
+.vpanel{position:relative;width:min(940px,100%);max-height:92vh;overflow:auto;overscroll-behavior:contain;display:grid;
   grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(1rem,3vw,2rem);
   background:linear-gradient(180deg,#131519,#0c0e10);border:1px solid var(--line-2);border-radius:16px;
   padding:clamp(1rem,3vw,1.9rem);box-shadow:0 40px 90px rgba(0,0,0,.75)}
@@ -891,19 +891,30 @@ marqueeReady.then(() => fetch("cards.json").then(r => r.json())).then(async card
      the page under a fixed overlay. Pinning the body at a negative offset is the
      technique that actually holds there; the page does not move visually because
      the offset matches where it was scrolled to. */
-  let lockY = 0, locks = 0;
-  const lockScroll = () => {
-    if (locks++) return;
-    lockY = window.scrollY || document.documentElement.scrollTop || 0;
-    const b = document.body.style;
-    b.position = "fixed"; b.top = `-${lockY}px`; b.left = "0"; b.right = "0"; b.width = "100%";
+  /* 2026-12-30: the pinned body is GONE. Un-pinning it moved the whole page from
+     0 back to its scroll offset in the very frame the viewer disappeared, so a
+     phone had to redraw both card rows from nothing - Matt: "the card carousel
+     flashes black for a second after you exit out". Nothing about the page moves
+     now; the scroll gestures themselves are refused while a card is open. */
+  let locked = false, ty = 0;
+  const lockScroll = () => { locked = true; }, unlockScroll = () => { locked = false; };
+  const mayScroll = (t, dy) => {                 // only the detail panel, and only while it has room left
+    const p = t && t.closest && t.closest(".vpanel");
+    if (!p || S.hasAttribute("open") || p.scrollHeight <= p.clientHeight + 1) return false;
+    return dy > 0 ? p.scrollTop + p.clientHeight < p.scrollHeight - 1 : p.scrollTop > 0;
   };
-  const unlockScroll = () => {
-    if (!locks || --locks) return;
-    const b = document.body.style;
-    b.position = ""; b.top = ""; b.left = ""; b.right = ""; b.width = "";
-    window.scrollTo(0, lockY);
-  };
+  addEventListener("touchstart", e => { ty = e.touches[0].clientY; }, { passive: true });
+  addEventListener("touchmove", e => {
+    if (!locked || e.touches.length > 1) return;
+    const y = e.touches[0].clientY, dy = ty - y; ty = y;
+    if (e.cancelable && !mayScroll(e.target, dy)) e.preventDefault();
+  }, { passive: false });
+  addEventListener("wheel", e => { if (locked && !e.ctrlKey && !mayScroll(e.target, e.deltaY)) e.preventDefault(); }, { passive: false });
+  addEventListener("keydown", e => {
+    if (!locked) return;
+    const dy = { ArrowDown: 1, PageDown: 1, End: 1, ArrowUp: -1, PageUp: -1, Home: -1 }[e.key] || (e.key === " " && !(e.target.closest && e.target.closest("button")) ? 1 : 0);
+    if (dy && !mayScroll(e.target, dy)) e.preventDefault();
+  });
   // Reduced motion means no flying and no scaling across the screen - it does
   // NOT mean no animation at all. A cross-fade is the accepted substitute, so
   // keep a real 300ms one rather than the near-instant cut this had, otherwise
@@ -960,6 +971,7 @@ marqueeReady.then(() => fetch("cards.json").then(r => r.json())).then(async card
     Object.assign(el.style, { left: box.left + "px", top: box.top + "px", width: box.width + "px", height: box.height + "px" });
     const put = t => `translate(${t.left - box.left}px,${t.top - box.top}px) scale(${t.width / box.width},${t.height / box.height})`;
     const from = { transform: put(a), ...(home ? LOOK.view : LOOK.lane) }, to = { transform: put(b), ...(home ? LOOK.lane : LOOK.view) };
+    el.putAt = t => { el.style.transform = put(t); };
     Object.assign(el.style, from);
     V.appendChild(el);
     // The lane is still drifting while the copy gets painted: ride along with the
@@ -971,7 +983,8 @@ marqueeReady.then(() => fetch("cards.json").then(r => r.json())).then(async card
     await twoFrames();
     riding = false;
     if (mine !== trip) return false;
-    onUp();
+    const spot = onUp();
+    if (spot) to.transform = put(spot);           // where a drifting slot will be on arrival
     const lift = play(el, [from, to], ms, ease);
     try { await lift.finished; } catch (e) { return false; }
     return mine === trip;
@@ -1031,7 +1044,7 @@ marqueeReady.then(() => fetch("cards.json").then(r => r.json())).then(async card
     if (from && rest.width && !slow.matches) {
       holdArt(true);
       const src = thumb.el.currentSrc || thumb.el.src;
-      flight = { finished: fly(src, from, rest, false, 620, EASE_FLY, () => { hole = thumb.el; hole.style.visibility = "hidden"; }, thumb.el)
+      flight = { finished: fly(src, from, rest, false, 620, EASE_FLY, () => { hole = thumb.el; hole.style.visibility = "hidden"; return null; }, thumb.el)
         .then(ok => ok && land()) };
     } else flight = flyFrom(from, 720, EASE_OUT);
     play(side, [{ opacity: 0, transform: "translateY(26px)" }, { opacity: 1, transform: "none" }], 560, EASE_OUT, 140);
@@ -1063,16 +1076,34 @@ marqueeReady.then(() => fetch("cards.json").then(r => r.json())).then(async card
     const done = play(panel, [{ opacity: 1, transform: "none" }, { opacity: 0, transform: "scale(.94)" }], 420, EASE_IN);
     const finish = () => {
       if (!V.hasAttribute("open")) return;
-      fillHole();
-      lanes.forEach(l => l.style.animationPlayState = "");
-      const end = () => { V.removeAttribute("open"); stop(); dropFlyer(); holdArt(false); unlockScroll(); if (lastFocus) lastFocus.focus({ preventScroll: true }); };
-      end();
+      V.removeAttribute("open"); stop(); dropFlyer(); fillHole(); holdArt(false); unlockScroll();
+      if (lastFocus) lastFocus.focus({ preventScroll: true });
     };
+    // The rows start moving again NOW, while the backdrop still covers them, so
+    // nothing about them has to change at the moment they are uncovered.
+    lanes.forEach(l => l.style.animationPlayState = "");
     if (back && start.width && !slow.matches) {
-      // The lanes stay still until the card is back in its slot, so it lands exactly on it.
-      lanes.forEach(l => l.style.animationPlayState = "paused");
-      fly(art.currentSrc || art.src, start, thumbFor(at).r, true, 480, "cubic-bezier(.45,.05,.2,1)",
-          () => { holdArt(true); hole = back.el; hole.style.visibility = "hidden"; }).then(ok => ok && finish());
+      const MS = 480, row = back.el.closest(".lane"), cs = getComputedStyle(row);
+      const drift = cs.animationName === "none" ? 0 : (row === l2 ? 1 : -1) * row.offsetWidth / 2 / parseFloat(cs.animationDuration) * MS / 1000;
+      fly(art.currentSrc || art.src, start, back.r, true, MS, "cubic-bezier(.45,.05,.2,1)", () => {
+        holdArt(true); hole = back.el; hole.style.visibility = "hidden";
+        const r = back.el.getBoundingClientRect();
+        return { left: r.left + drift, top: r.top, width: r.width, height: r.height };
+      }).then(async ok => {
+        if (!ok) return;
+        // Put the real card back underneath, let it paint, then lift the copy off.
+        const mine = trip, slot = hole, el = flyer;
+        fillHole();
+        const lift = el.getAnimations()[0];
+        let riding = true;
+        if (lift) { try { lift.commitStyles(); } catch (e) {} lift.cancel(); }
+        const ride = () => { if (!riding || mine !== trip) return; el.putAt(slot.getBoundingClientRect()); requestAnimationFrame(ride); };
+        ride();
+        try { await slot.decode(); } catch (e) {}
+        await twoFrames();
+        riding = false;
+        if (mine === trip) finish();
+      });
     } else done.onfinish = finish;
   };
 
